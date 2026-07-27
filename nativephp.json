@@ -1,0 +1,76 @@
+{
+    "name": "sghimire/mobile-file-access",
+    "version": "1.0.0",
+    "description": "Generic native file save/open (Storage Access Framework / UIDocumentPicker) for NativePHP Mobile — pick any file into your app or save arbitrary bytes to a user-chosen location, with no storage permissions required.",
+    "namespace": "FileAccess",
+    "keywords": ["file-access", "storage-access-framework", "document-picker", "files", "import-export"],
+    "category": "productivity",
+    "license": "MIT",
+    "pricing": {
+        "type": "free"
+    },
+    "author": {
+        "name": "Sandip Ghimire",
+        "email": "sandipghimire2076@gmail.com",
+        "url": ""
+    },
+    "homepage": "",
+    "repository": "",
+    "funding": [],
+    "platforms": [
+        "android",
+        "ios"
+    ],
+    "icon": "resources/icon.png",
+    "screenshots": [],
+    "bridge_functions": [
+        {
+            "name": "FileAccess.Save",
+            "android": "com.sandip.plugins.file_access.FileAccessFunctions.Save",
+            "ios": "FileAccessFunctions.Save",
+            "description": "Present the native 'save file' picker (Storage Access Framework / UIDocumentPicker) so the user chooses where a file is written. Returns immediately once the picker is shown; the result arrives later via the Saved or SaveCancelled event."
+        },
+        {
+            "name": "FileAccess.Pick",
+            "android": "com.sandip.plugins.file_access.FileAccessFunctions.Pick",
+            "ios": "FileAccessFunctions.Pick",
+            "description": "Present the native 'open file' picker so the user chooses any file to read. Returns immediately once the picker is shown; the file's bytes (base64-encoded) arrive later via the Picked or PickCancelled event."
+        }
+    ],
+    "android": {
+        "min_version": 23,
+        "permissions": [],
+        "repositories": [],
+        "dependencies": {
+            "implementation": []
+        },
+        "activities": [],
+        "services": [],
+        "receivers": [],
+        "providers": []
+    },
+    "ios": {
+        "min_version": "14.0",
+        "permissions": [],
+        "repositories": [],
+        "dependencies": {
+            "swift_packages": [],
+            "pods": []
+        }
+    },
+    "assets": {
+        "android": [],
+        "ios": []
+    },
+    "secrets": [],
+    "events": [
+        "Sandip\\FileAccess\\Native\\Events\\FileAccess\\FileSaved",
+        "Sandip\\FileAccess\\Native\\Events\\FileAccess\\SaveCancelled",
+        "Sandip\\FileAccess\\Native\\Events\\FileAccess\\FilePicked",
+        "Sandip\\FileAccess\\Native\\Events\\FileAccess\\PickCancelled"
+    ],
+    "service_provider": "Sandip\\FileAccess\\Native\\FileAccessServiceProvider",
+    "hooks": {
+        "copy_assets": "nativephp:mobile-file-access:copy-assets"
+    }
+}
