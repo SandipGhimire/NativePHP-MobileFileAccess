@@ -13,6 +13,10 @@ Not tied to any particular file type or app — use it to import/export a backup
 - `FileSaved` / `SaveCancelled` / `FilePicked` / `PickCancelled` Laravel events, or bind straight to Livewire with `#[OnNative]`.
 - Works from PHP (Blade/Livewire) and from JavaScript (Vue, React, Inertia, or plain JS).
 
+## Example App
+
+[Authenticator](https://github.com/SandipGhimire/Authenticator) is a full example app built using this plugin
+
 ## Requirements
 
 - PHP ^8.2
@@ -40,7 +44,7 @@ Same two-phase pattern as every async call in this plugin family — a synchrono
 
 1. **Request out.** `FileAccess::save(...)->save()` / `FileAccess::pick()->pick()` (PHP) and `FileAccess.save(...)` / `FileAccess.pick()` (JS) both reach the same bridge — JS via `fetch('/_native/api/call', { method: 'FileAccess.Save' | 'FileAccess.Pick', params })`, PHP via `nativephp_call(...)`. The bridge router opens the native picker: `ActivityResultContracts.CreateDocument`/`OpenDocument` on Android, `UIDocumentPickerViewController` on iOS.
 2. **Immediate ack.** The call returns right away confirming the picker is open — not that the user has chosen anything yet.
-3. **Result comes back later**, once, per call. On Android, the native side calls `NativeActionCoordinator.dispatchEvent(...)`; on iOS, `LaravelBridge.shared.send?(...)`. Both inject a script that fires a `native-event` `CustomEvent` on `document` (what the JS `On()`/`Off()` helpers listen for) *and* make a call back into Laravel that instantiates and dispatches the real event class (what `Event::listen()` / `#[OnNative]` pick up). The user backing out of the picker delivers `SaveCancelled`/`PickCancelled` the same way.
+3. **Result comes back later**, once, per call. On Android, the native side calls `NativeActionCoordinator.dispatchEvent(...)`; on iOS, `LaravelBridge.shared.send?(...)`. Both inject a script that fires a `native-event` `CustomEvent` on `document` (what the JS `On()`/`Off()` helpers listen for) _and_ make a call back into Laravel that instantiates and dispatches the real event class (what `Event::listen()` / `#[OnNative]` pick up). The user backing out of the picker delivers `SaveCancelled`/`PickCancelled` the same way.
 
 Because results are asynchronous and delivered to PHP and JS independently, always drive your UI from the events — never from the return value of `save()`/`pick()`.
 
@@ -72,21 +76,21 @@ If you never call `->save()`/`->pick()` explicitly, it fires automatically when 
 
 #### `PendingFileSave` methods
 
-| Method | Description |
-|---|---|
-| `mimeType(string $mimeType)` | MIME type hint. Defaults to `application/octet-stream`. |
-| `id(string $id)` | Custom correlation ID, delivered back on the event. |
-| `getId()` | Read the current correlation ID, or `null`. |
-| `save()` | Send the save request to the native bridge. Returns `bool`. |
+| Method                       | Description                                                 |
+| ---------------------------- | ----------------------------------------------------------- |
+| `mimeType(string $mimeType)` | MIME type hint. Defaults to `application/octet-stream`.     |
+| `id(string $id)`             | Custom correlation ID, delivered back on the event.         |
+| `getId()`                    | Read the current correlation ID, or `null`.                 |
+| `save()`                     | Send the save request to the native bridge. Returns `bool`. |
 
 #### `PendingFilePick` methods
 
-| Method | Description |
-|---|---|
+| Method                        | Description                                                                                                       |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `mimeTypes(array $mimeTypes)` | Restrict the picker to one or more MIME types. Throws `InvalidArgumentException` if empty. Defaults to `['*/*']`. |
-| `id(string $id)` | Custom correlation ID, delivered back on the event. |
-| `getId()` | Read the current correlation ID, or `null`. |
-| `pick()` | Send the pick request to the native bridge. Returns `bool`. |
+| `id(string $id)`              | Custom correlation ID, delivered back on the event.                                                               |
+| `getId()`                     | Read the current correlation ID, or `null`.                                                                       |
+| `pick()`                      | Send the pick request to the native bridge. Returns `bool`.                                                       |
 
 ### Listening for results
 
@@ -154,7 +158,12 @@ class DocumentImporter extends Component
 This package doesn't publish a `#nativephp` import alias (that's reserved for NativePHP's first-party plugins). Import the file directly — either from the vendor path, or copy it into your own `resources/js/` and import it from there:
 
 ```js
-import { FileAccess, On, Off, Events } from '../../vendor/sghimire/mobile-file-access/resources/js/file-access.js';
+import {
+  FileAccess,
+  On,
+  Off,
+  Events,
+} from "../../vendor/sghimire/mobile-file-access/resources/js/file-access.js";
 ```
 
 Full TypeScript types are included in `file-access.d.ts` alongside it.
@@ -164,31 +173,37 @@ Full TypeScript types are included in `file-access.d.ts` alongside it.
 `FileAccess.save(fileName, content)` returns a thenable builder — `await` it directly, or chain builder methods first. `content` accepts a string (assumed already base64), a `Uint8Array`, or an `ArrayBuffer`.
 
 ```js
-import { FileAccess } from '../../vendor/sghimire/mobile-file-access/resources/js/file-access.js';
+import { FileAccess } from "../../vendor/sghimire/mobile-file-access/resources/js/file-access.js";
 
-await FileAccess.save('backup.json', JSON.stringify(data));
+await FileAccess.save("backup.json", JSON.stringify(data));
 
 // or fully configured, with binary content
-await FileAccess.save('report.pdf', pdfBytes)
-  .mimeType('application/pdf')
-  .id('export-report');
+await FileAccess.save("report.pdf", pdfBytes)
+  .mimeType("application/pdf")
+  .id("export-report");
 ```
 
 ### Picking a file
 
 ```js
-import { FileAccess } from '../../vendor/sghimire/mobile-file-access/resources/js/file-access.js';
+import { FileAccess } from "../../vendor/sghimire/mobile-file-access/resources/js/file-access.js";
 
 await FileAccess.pick();
 
 // or restrict to specific types
-await FileAccess.pick().mimeTypes(['application/pdf']).id('import-report');
+await FileAccess.pick().mimeTypes(["application/pdf"]).id("import-report");
 ```
 
 ### Listening for events
 
 ```js
-import { FileAccess, On, Off, Events, fromBase64 } from '../../vendor/sghimire/mobile-file-access/resources/js/file-access.js';
+import {
+  FileAccess,
+  On,
+  Off,
+  Events,
+  fromBase64,
+} from "../../vendor/sghimire/mobile-file-access/resources/js/file-access.js";
 
 function handleSaved(payload) {
   // payload: { fileName: string, size: number, id: string | null }
@@ -221,16 +236,16 @@ Off(Events.FileAccess.FilePicked, handlePicked);
 
 ```vue
 <script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
+import { ref, onMounted, onUnmounted } from "vue";
 import {
   FileAccess,
   On,
   Off,
   Events,
   fromBase64,
-} from '../../vendor/sghimire/mobile-file-access/resources/js/file-access.js';
+} from "../../vendor/sghimire/mobile-file-access/resources/js/file-access.js";
 
-const status = ref('');
+const status = ref("");
 
 function handleSaved(payload) {
   status.value = `Saved ${payload.fileName} (${payload.size} bytes)`;
@@ -252,11 +267,11 @@ onUnmounted(() => {
 });
 
 async function exportBackup(bytes) {
-  await FileAccess.save('backup.bin', bytes).id('backup-export');
+  await FileAccess.save("backup.bin", bytes).id("backup-export");
 }
 
 async function importBackup() {
-  await FileAccess.pick().id('backup-import');
+  await FileAccess.pick().id("backup-import");
 }
 </script>
 
@@ -268,22 +283,22 @@ async function importBackup() {
 
 ### JS API reference
 
-| Export | Signature | Description |
-|---|---|---|
-| `FileAccess.save(fileName, content)` | `(string, string \| Uint8Array \| ArrayBuffer) => PendingFileSave` | Start building a save request. |
-| `.mimeType(mimeType)` | `(string) => this` | MIME type hint. Defaults to `application/octet-stream`. |
-| `.id(id)` | `(string) => this` | Custom correlation ID. |
-| `.getId()` | `() => string \| null` | Read the current correlation ID. |
-| `FileAccess.pick()` | `() => PendingFilePick` | Start building a pick request. |
-| `.mimeTypes(types)` | `(string[]) => this` | Restrict the picker to given MIME types. Throws if empty. |
-| `On(event, callback)` | `(string, (payload, eventName) => void) => void` | Subscribe to a native event. |
-| `Off(event, callback)` | `(string, (payload, eventName) => void) => void` | Unsubscribe. |
-| `toBase64(bytes)` | `(string \| Uint8Array \| ArrayBuffer) => string` | Encode bytes to base64 (chunked, safe for large files). |
-| `fromBase64(base64)` | `(string) => Uint8Array` | Decode a base64 string back to bytes. |
-| `Events.FileAccess.FileSaved` | `string` | Event name constant. |
-| `Events.FileAccess.SaveCancelled` | `string` | Event name constant. |
-| `Events.FileAccess.FilePicked` | `string` | Event name constant. |
-| `Events.FileAccess.PickCancelled` | `string` | Event name constant. |
+| Export                               | Signature                                                          | Description                                               |
+| ------------------------------------ | ------------------------------------------------------------------ | --------------------------------------------------------- |
+| `FileAccess.save(fileName, content)` | `(string, string \| Uint8Array \| ArrayBuffer) => PendingFileSave` | Start building a save request.                            |
+| `.mimeType(mimeType)`                | `(string) => this`                                                 | MIME type hint. Defaults to `application/octet-stream`.   |
+| `.id(id)`                            | `(string) => this`                                                 | Custom correlation ID.                                    |
+| `.getId()`                           | `() => string \| null`                                             | Read the current correlation ID.                          |
+| `FileAccess.pick()`                  | `() => PendingFilePick`                                            | Start building a pick request.                            |
+| `.mimeTypes(types)`                  | `(string[]) => this`                                               | Restrict the picker to given MIME types. Throws if empty. |
+| `On(event, callback)`                | `(string, (payload, eventName) => void) => void`                   | Subscribe to a native event.                              |
+| `Off(event, callback)`               | `(string, (payload, eventName) => void) => void`                   | Unsubscribe.                                              |
+| `toBase64(bytes)`                    | `(string \| Uint8Array \| ArrayBuffer) => string`                  | Encode bytes to base64 (chunked, safe for large files).   |
+| `fromBase64(base64)`                 | `(string) => Uint8Array`                                           | Decode a base64 string back to bytes.                     |
+| `Events.FileAccess.FileSaved`        | `string`                                                           | Event name constant.                                      |
+| `Events.FileAccess.SaveCancelled`    | `string`                                                           | Event name constant.                                      |
+| `Events.FileAccess.FilePicked`       | `string`                                                           | Event name constant.                                      |
+| `Events.FileAccess.PickCancelled`    | `string`                                                           | Event name constant.                                      |
 
 `await`-ing (or `.then`-ing) a `PendingFileSave`/`PendingFilePick` sends the request to the native bridge exactly once — awaiting it twice is a no-op the second time.
 
@@ -293,37 +308,37 @@ async function importBackup() {
 
 ### `FileSaved`
 
-| Property | Type | Description |
-|---|---|---|
-| `fileName` | `string` | The name the file was saved as. |
-| `size` | `int` / `number` | Bytes written. |
-| `id` | `?string` / `string \| null` | The correlation ID from `.id()`, if any. |
+| Property   | Type                         | Description                              |
+| ---------- | ---------------------------- | ---------------------------------------- |
+| `fileName` | `string`                     | The name the file was saved as.          |
+| `size`     | `int` / `number`             | Bytes written.                           |
+| `id`       | `?string` / `string \| null` | The correlation ID from `.id()`, if any. |
 
 ### `SaveCancelled`
 
-| Property | Type | Description |
-|---|---|---|
-| `reason` | `?string` / `string \| null` | `"user_cancelled"`, `"write_failed"`, or `"no_root_view_controller"` (iOS). |
-| `message` | `?string` | Present alongside `write_failed`. |
-| `id` | `?string` / `string \| null` | The correlation ID from `.id()`, if any. |
+| Property  | Type                         | Description                                                                 |
+| --------- | ---------------------------- | --------------------------------------------------------------------------- |
+| `reason`  | `?string` / `string \| null` | `"user_cancelled"`, `"write_failed"`, or `"no_root_view_controller"` (iOS). |
+| `message` | `?string`                    | Present alongside `write_failed`.                                           |
+| `id`      | `?string` / `string \| null` | The correlation ID from `.id()`, if any.                                    |
 
 ### `FilePicked`
 
-| Property | Type | Description |
-|---|---|---|
-| `fileName` | `string` | The picked file's display name. |
-| `mimeType` | `string` | Best-effort MIME type from the content provider. |
-| `size` | `int` / `number` | Bytes read. |
-| `contentBase64` | `string` | The file's contents, base64-encoded. |
-| `id` | `?string` / `string \| null` | The correlation ID from `.id()`, if any. |
+| Property        | Type                         | Description                                      |
+| --------------- | ---------------------------- | ------------------------------------------------ |
+| `fileName`      | `string`                     | The picked file's display name.                  |
+| `mimeType`      | `string`                     | Best-effort MIME type from the content provider. |
+| `size`          | `int` / `number`             | Bytes read.                                      |
+| `contentBase64` | `string`                     | The file's contents, base64-encoded.             |
+| `id`            | `?string` / `string \| null` | The correlation ID from `.id()`, if any.         |
 
 ### `PickCancelled`
 
-| Property | Type | Description |
-|---|---|---|
-| `reason` | `?string` / `string \| null` | `"user_cancelled"`, `"read_failed"`, or `"no_root_view_controller"` (iOS). |
-| `message` | `?string` | Present alongside `read_failed`. |
-| `id` | `?string` / `string \| null` | The correlation ID from `.id()`, if any. |
+| Property  | Type                         | Description                                                                |
+| --------- | ---------------------------- | -------------------------------------------------------------------------- |
+| `reason`  | `?string` / `string \| null` | `"user_cancelled"`, `"read_failed"`, or `"no_root_view_controller"` (iOS). |
+| `message` | `?string`                    | Present alongside `read_failed`.                                           |
+| `id`      | `?string` / `string \| null` | The correlation ID from `.id()`, if any.                                   |
 
 - PHP classes: `Sandip\FileAccess\Native\Events\FileAccess\{FileSaved,SaveCancelled,FilePicked,PickCancelled}`
 - JS event name constants: `Events.FileAccess.{FileSaved,SaveCancelled,FilePicked,PickCancelled}`
@@ -339,10 +354,10 @@ If you need something this plugin doesn't cover — e.g. picking straight from t
 
 ## Platform notes
 
-| | Android | iOS |
-|---|---|---|
-| Min OS version | API 23 | 14.0 |
-| Permission | none | none |
+|                       | Android                                                                                             | iOS                                                                          |
+| --------------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Min OS version        | API 23                                                                                              | 14.0                                                                         |
+| Permission            | none                                                                                                | none                                                                         |
 | Native implementation | `resources/android/FileAccessFunctions.kt` (Storage Access Framework via `ActivityResultContracts`) | `resources/ios/FileAccessFunctions.swift` (`UIDocumentPickerViewController`) |
 
 Both are configured automatically by `nativephp.json` — you don't need to edit native project files by hand.
